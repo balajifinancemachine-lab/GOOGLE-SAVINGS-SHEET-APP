@@ -1,0 +1,24 @@
+# Node & NPM
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Environment & OS
+.env
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+*.db-shm
+*.db-wal
+
+# Playwright artifacts & test caches
+.playwright/
+test-results/

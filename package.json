@@ -1,0 +1,30 @@
+{
+  "name": "google-savings-sheet-app",
+  "version": "2.5.0",
+  "description": "GOOGLE-SAVINGS-SHEET-APP - Enterprise Financial Management Platform with Node.js REST API, CLI, Google Sheets & Modern Web Portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "serve": "node cli.js serve",
+    "cli": "node cli.js",
+    "summary": "node cli.js summary",
+    "audit": "node cli.js audit",
+    "stale": "node cli.js stale",
+    "test": "node cli.js test",
+    "compile": "python generate_modern_portal.py",
+    "check-js": "node check_js.py"
+  },
+  "keywords": [
+    "savings",
+    "fintech",
+    "microfinance",
+    "ledger",
+    "rest-api",
+    "cli"
+  ],
+  "author": "Google DeepMind / SAVINGS Core Team",
+  "license": "ISC",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
