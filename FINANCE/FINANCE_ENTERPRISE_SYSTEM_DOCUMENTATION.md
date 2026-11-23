@@ -148,6 +148,7 @@ Aggregates overall recovery yield, active vs closed loans, and total capital exp
 ## 6. Automated Verification Evidence
 
 The system was audited via Playwright (`test_finance_portal.py`) with 100% success:
+
 - `Page Title`: `Dilip Finance | Microfinance & Daily Collection Enterprise Portal`
 - `Total Errors Captured`: `0`
 - `KPIs Verified`: Disbursed = ₹6,76,12,280, Recovered = ₹6,07,55,851.5, Balance = ₹2,01,93,963.78

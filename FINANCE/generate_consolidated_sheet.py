@@ -1,9 +1,9 @@
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
-import os
 import json
-import re
+import os
+
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 
 finance_dir = r"C:\Users\JMD\Documents\google savings\FINANCE"
 out_file = os.path.join(finance_dir, "DILIP_CONSOLIDATED_MASTER_FINANCE.xlsx")
@@ -238,10 +238,9 @@ for sheet in wb.worksheets:
     for col in sheet.columns:
         max_len = 0
         col_letter = get_column_letter(col[0].column)
-        for cell in col[:20]: # check top 20 rows
-            val_str = str(cell.value or '')
-            if len(val_str) > max_len:
-                max_len = len(val_str)
+        for cell in col[:20]:  # check top 20 rows
+            val_str = str(cell.value or "")
+            max_len = max(max_len, len(val_str))
         sheet.column_dimensions[col_letter].width = max(max_len + 3, 11)
 
 wb.save(out_file)

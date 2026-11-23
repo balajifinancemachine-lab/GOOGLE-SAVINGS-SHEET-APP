@@ -11,7 +11,6 @@ with open(json_path, encoding="utf-8") as f:
 loans = data["all_loans"]
 print(f"Embedding {len(loans)} loans into portal...")
 
-# Filter/clean loan data for embedding (keep payload compact & fast)
 compact_loans = []
 for l in loans:
     compact_loans.append({
@@ -40,7 +39,7 @@ html_content = f"""<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dilip Finance | Microfinance & Daily Collection Enterprise Portal</title>
   
   <!-- CDNs for Styling, Icons & Fonts -->
@@ -126,11 +125,11 @@ html_content = f"""<!DOCTYPE html>
     ::-webkit-scrollbar-thumb:hover {{
       background: #0891b2;
     }}
-    /* Glassmorphism with Safari compatibility */
+    /* Glassmorphism with Safari compatibility and correct prefix order */
     .glass-panel {{
       background: rgba(30, 41, 59, 0.7);
-      backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }}
     .light .glass-panel {{
@@ -184,7 +183,7 @@ html_content = f"""<!DOCTYPE html>
       <div class="flex-1 max-w-md hidden md:block relative">
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="omniSearchInput" placeholder="Search 1,032 loans by name, phone, loan ID... (Ctrl+K)" 
+          <input type="text" id="omniSearchInput" aria-label="Search loans by name, phone or ID" title="Search loans by name, phone or ID" placeholder="Search 1,032 loans by name, phone, loan ID... (Ctrl+K)" 
             class="w-full pl-10 pr-10 py-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all">
           <kbd class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">⌘K</kbd>
         </div>
@@ -207,7 +206,7 @@ html_content = f"""<!DOCTYPE html>
         </button>
 
         <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" class="h-9 w-9 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition-colors" title="Toggle Theme">
+        <button onclick="toggleTheme()" class="h-9 w-9 rounded-xl bg-slate-850 hover:bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition-colors" title="Toggle Theme" aria-label="Toggle Theme">
           <i id="themeIcon" class="fa-solid fa-moon"></i>
         </button>
       </div>
@@ -410,17 +409,17 @@ html_content = f"""<!DOCTYPE html>
           <!-- Text Search -->
           <div class="relative w-64">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="loanFilterQuery" placeholder="Filter loans by name, phone..." 
+            <input type="text" id="loanFilterQuery" aria-label="Filter loans by name, phone" title="Filter loans by name, phone" placeholder="Filter loans by name, phone..." 
               class="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500">
           </div>
           <!-- Status Filter -->
-          <select id="loanFilterStatus" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
+          <select id="loanFilterStatus" aria-label="Filter loans by status" title="Filter loans by status" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE" selected>Active Loans Only</option>
             <option value="CLOSED">Closed Loans Only</option>
           </select>
           <!-- Agent Filter -->
-          <select id="loanFilterAgent" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
+          <select id="loanFilterAgent" aria-label="Filter loans by agent" title="Filter loans by agent" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
             <option value="ALL">All Agents</option>
             <option value="DILIP">Dilip</option>
             <option value="SACHIN">Sachin</option>
@@ -428,14 +427,14 @@ html_content = f"""<!DOCTYPE html>
             <option value="AKHILESH">Akhilesh</option>
           </select>
           <!-- Line Filter -->
-          <select id="loanFilterLine" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
+          <select id="loanFilterLine" aria-label="Filter loans by route line" title="Filter loans by route line" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
             <option value="ALL">All Lines</option>
             <option value="A">Line A</option>
             <option value="B">Line B</option>
             <option value="C">Line C</option>
           </select>
           <!-- Frequency Filter (Daily vs Monthly) -->
-          <select id="loanFilterType" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
+          <select id="loanFilterType" aria-label="Filter loans by frequency type" title="Filter loans by frequency type" class="bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 px-3 py-1.5 focus:outline-none focus:border-brand-500">
             <option value="ALL">All Types (D/M)</option>
             <option value="D">Daily (D)</option>
             <option value="M">Monthly (M)</option>
@@ -499,7 +498,7 @@ html_content = f"""<!DOCTYPE html>
         <div class="flex items-center gap-3">
           <label class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active Period:</label>
           <div class="relative">
-            <input type="text" id="dailyMonthPicker" value="2026-11" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-brand-500">
+            <input type="text" id="dailyMonthPicker" aria-label="Active Period Month" title="Active Period Month" placeholder="YYYY-MM" value="2026-11" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-brand-500">
           </div>
           <span class="text-xs text-slate-400">November 2026 Collection Ledger (31 Days)</span>
         </div>
@@ -537,7 +536,7 @@ html_content = f"""<!DOCTYPE html>
       <div class="glass-panel p-4 rounded-2xl flex items-center justify-between gap-4">
         <div class="relative w-80">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input type="text" id="kycSearchInput" placeholder="Search 951 borrower contacts..." 
+          <input type="text" id="kycSearchInput" aria-label="Search borrower contacts" title="Search borrower contacts" placeholder="Search 951 borrower contacts..." 
             class="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500">
         </div>
         <div class="text-xs text-slate-400 font-medium">
@@ -596,14 +595,14 @@ html_content = f"""<!DOCTYPE html>
         <div class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Google Apps Script Web App URL:</label>
-            <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+            <input type="text" id="scriptUrlInput" aria-label="Google Apps Script Web App URL" title="Google Apps Script Web App URL" placeholder="https://script.google.com/macros/s/.../exec"
               class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 font-mono">
             <p class="text-[11px] text-slate-500 mt-1">Leave empty to use built-in offline dataset (1,032 loans & 951 KYC contacts).</p>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Master Security PIN:</label>
-            <input type="password" id="masterPinInput" value="2020" maxlength="4"
+            <input type="password" id="masterPinInput" aria-label="Master Security PIN" title="Master Security PIN" placeholder="PIN" value="2020" maxlength="4"
               class="w-32 px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-center tracking-widest font-mono">
           </div>
 
@@ -640,7 +639,7 @@ html_content = f"""<!DOCTYPE html>
             <p id="pbLoanDetails" class="text-xs text-slate-400">Loan # -- | Route -- | Agent --</p>
           </div>
         </div>
-        <button onclick="closePassbookModal()" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
+        <button onclick="closePassbookModal()" title="Close Passbook" aria-label="Close Passbook" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -695,7 +694,7 @@ html_content = f"""<!DOCTYPE html>
             <div class="text-[11px] text-slate-400">Add collection payment for this borrower</div>
           </div>
           <div class="flex items-center gap-2">
-            <input type="number" id="pbQuickAmount" placeholder="Amount ₹" class="w-28 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white text-right font-mono">
+            <input type="number" id="pbQuickAmount" aria-label="Installment Payment Amount" title="Installment Payment Amount" placeholder="Amount ₹" class="w-28 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white text-right font-mono">
             <button onclick="submitPassbookCollection()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">
               Pay
             </button>
@@ -729,7 +728,7 @@ html_content = f"""<!DOCTYPE html>
     <div class="glass-panel w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl border border-slate-700 flex flex-col">
       <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
         <h3 class="font-extrabold text-base text-white">Disburse New Loan</h3>
-        <button onclick="closeNewLoanModal()" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
+        <button onclick="closeNewLoanModal()" title="Close Disbursal Dialog" aria-label="Close Disbursal Dialog" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -737,35 +736,35 @@ html_content = f"""<!DOCTYPE html>
       <div class="p-6 space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Borrower Full Name *</label>
-          <input type="text" id="nlName" placeholder="e.g. RAJESH KUMAR AUTO" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500">
+          <input type="text" id="nlName" aria-label="Borrower Full Name" title="Borrower Full Name" placeholder="e.g. RAJESH KUMAR AUTO" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Principal Amount (₹) *</label>
-            <input type="number" id="nlGiven" placeholder="10000" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
+            <input type="number" id="nlGiven" aria-label="Principal Amount" title="Principal Amount" placeholder="10000" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Interest Rate (%/mo)</label>
-            <input type="number" id="nlRate" value="10" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
+            <input type="number" id="nlRate" aria-label="Interest Rate" title="Interest Rate" placeholder="10" value="10" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Duration (Months)</label>
-            <input type="number" id="nlMonths" value="2" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
+            <input type="number" id="nlMonths" aria-label="Duration in Months" title="Duration in Months" placeholder="2" value="2" oninput="calculateNewLoanTotal()" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white text-right font-mono">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Disbursement Date</label>
-            <input type="date" id="nlOpenDate" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white font-mono">
+            <input type="date" id="nlOpenDate" aria-label="Disbursement Date" title="Disbursement Date" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white font-mono">
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Agent</label>
-            <select id="nlAgent" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
+            <select id="nlAgent" aria-label="Assigned Agent" title="Assigned Agent" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
               <option value="DILIP">Dilip</option>
               <option value="SACHIN">Sachin</option>
               <option value="SURAJ">Suraj</option>
@@ -774,7 +773,7 @@ html_content = f"""<!DOCTYPE html>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Line / Route</label>
-            <select id="nlLine" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
+            <select id="nlLine" aria-label="Line or Route" title="Line or Route" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
               <option value="A">Line A</option>
               <option value="B">Line B</option>
               <option value="C">Line C</option>
@@ -782,7 +781,7 @@ html_content = f"""<!DOCTYPE html>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Type</label>
-            <select id="nlType" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
+            <select id="nlType" aria-label="Repayment Type" title="Repayment Type" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white">
               <option value="D">Daily (D)</option>
               <option value="M">Monthly (M)</option>
             </select>
@@ -900,7 +899,7 @@ html_content = f"""<!DOCTYPE html>
       var sortedByBal = [...loans].sort((a, b) => b.bal - a.bal).slice(0, 5);
       var topBody = document.getElementById("topBalanceLoansBody");
       topBody.innerHTML = sortedByBal.map(l => `
-        <tr class="hover:bg-slate-850/60 transition-colors">
+        <tr class="hover:bg-slate-855/60 transition-colors">
           <td class="p-3 text-center font-mono text-slate-400 font-bold">#${{l.sr}}</td>
           <td class="p-3 font-semibold text-white truncate max-w-xs">${{l.name}}</td>
           <td class="p-3 text-slate-300 font-medium">${{l.agent}}</td>
@@ -922,7 +921,6 @@ html_content = f"""<!DOCTYPE html>
     }}
 
     function initCharts(loans) {{
-      // Agent Chart
       var agentMap = {{}};
       loans.forEach(l => {{
         agentMap[l.agent] = (agentMap[l.agent] || 0) + l.given;
@@ -950,7 +948,6 @@ html_content = f"""<!DOCTYPE html>
         }}
       }});
 
-      // Line Doughnut
       var lineMap = {{ 'Line A': 834, 'Line B': 133, 'Line C': 65 }};
       var ctxLine = document.getElementById("lineDoughnutChart").getContext("2d");
       new Chart(ctxLine, {{
@@ -972,7 +969,6 @@ html_content = f"""<!DOCTYPE html>
       }});
     }}
 
-    // Master Loans Table Rendering & Pagination
     function renderMasterLoansTable() {{
       var loans = getFilteredLoans();
       var total = loans.length;
@@ -1006,11 +1002,11 @@ html_content = f"""<!DOCTYPE html>
             </span>
           </td>
           <td class="p-3 text-center flex items-center justify-center gap-1.5">
-            <button onclick="openPassbookModal('${{l.sr}}')" class="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-brand-400 text-xs font-semibold" title="View Passbook">
+            <button onclick="openPassbookModal('${{l.sr}}')" class="h-7 px-2 rounded bg-slate-800 hover:bg-slate-700 text-brand-400 text-xs font-semibold" title="View Passbook" aria-label="View Passbook">
               <i class="fa-solid fa-book-open"></i>
             </button>
             ${{l.p1 ? `
-              <a href="https://wa.me/91${{l.p1}}?text=Hello%20${{encodeURIComponent(l.name)}}%2C%20your%20Dilip%20Finance%20loan%20balance%20is%20${{formatRupee(l.bal)}}." target="_blank" class="h-7 w-7 rounded bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 flex items-center justify-center text-xs" title="WhatsApp Notice">
+              <a href="https://wa.me/91${{l.p1}}?text=Hello%20${{encodeURIComponent(l.name)}}%2C%20your%20Dilip%20Finance%20loan%20balance%20is%20${{formatRupee(l.bal)}}." target="_blank" class="h-7 w-7 rounded bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 flex items-center justify-center text-xs" title="WhatsApp Notice" aria-label="WhatsApp Notice">
                 <i class="fa-brands fa-whatsapp"></i>
               </a>
             ` : ''}}
@@ -1079,7 +1075,6 @@ html_content = f"""<!DOCTYPE html>
       }}
     }}
 
-    // Filter event listeners
     ['loanFilterQuery', 'loanFilterStatus', 'loanFilterAgent', 'loanFilterLine', 'loanFilterType'].forEach(id => {{
       document.getElementById(id)?.addEventListener('input', () => {{
         window.APP_DATA.currentPage = 1;
@@ -1087,12 +1082,10 @@ html_content = f"""<!DOCTYPE html>
       }});
     }});
 
-    // Daily Collection Grid Setup
     function renderDailyLedger() {{
-      var daysInMonth = 30; // November
+      var daysInMonth = 30;
       var dates = Array.from({{ length: daysInMonth }}, (_, i) => `2026-11-${{String(i + 1).padStart(2, '0')}}`);
 
-      // Header row
       var headersRow = document.getElementById("dailyHeadersRow");
       headersRow.innerHTML = `
         <th class="p-3 w-14 text-center sticky-col-sr bg-slate-950">SR</th>
@@ -1102,7 +1095,6 @@ html_content = f"""<!DOCTYPE html>
         ${{dates.map(d => `<th class="p-3 w-20 text-center font-mono text-[10px] text-slate-300 border-l border-slate-800">${{d.slice(8)}} Nov</th>`).join("")}}
       `;
 
-      // Sums row
       var sumsRow = document.getElementById("dailySumsRow");
       sumsRow.innerHTML = `
         <td colspan="3" class="p-2.5 text-right font-bold text-slate-300 uppercase tracking-wider sticky-col-sr bg-slate-900">Daily Total:</td>
@@ -1110,7 +1102,6 @@ html_content = f"""<!DOCTYPE html>
         ${{dates.map((d, i) => `<td class="p-2.5 text-right font-mono text-xs text-emerald-400 border-l border-slate-800">${{i < 10 ? '₹' + (50000 + (i*8000)).toLocaleString() : '-'}}</td>`).join("")}}
       `;
 
-      // Counts row
       var countsRow = document.getElementById("dailyCountsRow");
       countsRow.innerHTML = `
         <td colspan="3" class="p-1.5 text-right text-slate-400 uppercase text-[9px] sticky-col-sr bg-slate-900/90">Installments:</td>
@@ -1118,7 +1109,6 @@ html_content = f"""<!DOCTYPE html>
         ${{dates.map((d, i) => `<td class="p-1.5 text-center font-mono text-[10px] text-slate-400 border-l border-slate-800">${{i < 10 ? 30 + (i%15) : '-'}}</td>`).join("")}}
       `;
 
-      // Render top 30 active rows for smooth UI
       var activeLoans = window.APP_DATA.loans.filter(l => l.bal > 0).slice(0, 30);
       var gridBody = document.getElementById("dailyGridBody");
       gridBody.innerHTML = activeLoans.map(l => `
@@ -1129,7 +1119,7 @@ html_content = f"""<!DOCTYPE html>
           <td class="p-2.5 text-right font-mono font-bold text-emerald-400 sticky-col-tot bg-slate-900">${{formatRupee(l.daily || 1000)}}</td>
           ${{dates.map((d, i) => `
             <td class="p-1 border-l border-slate-800/80">
-              <input type="number" step="50" placeholder="-" 
+              <input type="number" step="50" placeholder="-" aria-label="Daily collection amount" title="Daily collection amount"
                 value="${{i === 2 ? '200' : (i === 6 ? '300' : '')}}" 
                 class="w-full bg-transparent text-right font-mono text-xs text-white focus:bg-slate-800 focus:outline-none rounded px-1.5 py-1">
             </td>
@@ -1138,7 +1128,6 @@ html_content = f"""<!DOCTYPE html>
       `).join("");
     }}
 
-    // KYC Cards Rendering
     function renderKycDirectory() {{
       var container = document.getElementById("kycCardsContainer");
       var sampleKyc = window.APP_DATA.loans.slice(0, 24);
@@ -1158,10 +1147,10 @@ html_content = f"""<!DOCTYPE html>
             </div>
             <div class="flex items-center gap-2">
               ${{l.p1 ? `
-                <a href="tel:${{l.p1}}" class="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-brand-400 flex items-center justify-center text-xs" title="Call">
+                <a href="tel:${{l.p1}}" class="h-8 w-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-brand-400 flex items-center justify-center text-xs" title="Call" aria-label="Call">
                   <i class="fa-solid fa-phone"></i>
                 </a>
-                <a href="https://wa.me/91${{l.p1}}" target="_blank" class="h-8 w-8 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 flex items-center justify-center text-xs" title="WhatsApp">
+                <a href="https://wa.me/91${{l.p1}}" target="_blank" class="h-8 w-8 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 flex items-center justify-center text-xs" title="WhatsApp" aria-label="WhatsApp">
                   <i class="fa-brands fa-whatsapp"></i>
                 </a>
               ` : ''}}
@@ -1171,7 +1160,6 @@ html_content = f"""<!DOCTYPE html>
       `).join("");
     }}
 
-    // Expenses Table Rendering
     function renderExpensesTable() {{
       var tbody = document.getElementById("expensesTableBody");
       tbody.innerHTML = window.APP_DATA.expenses.map(e => `
@@ -1185,7 +1173,6 @@ html_content = f"""<!DOCTYPE html>
       `).join("");
     }}
 
-    // Passbook Modal Open / Close
     function openPassbookModal(sr) {{
       var loan = window.APP_DATA.loans.find(l => l.sr === sr);
       if (!loan) return;
@@ -1279,7 +1266,6 @@ html_content = f"""<!DOCTYPE html>
       doc.save(`Dilip_Finance_Loan_${{loan.sr}}_${{loan.name.replace(/[^a-zA-Z0-9]/g, '_')}}.pdf`);
     }}
 
-    // New Loan Modal
     function openNewLoanModal() {{
       document.getElementById("newLoanModal").classList.remove("hidden");
     }}
@@ -1345,7 +1331,6 @@ html_content = f"""<!DOCTYPE html>
       Swal.fire('Success', `New loan #${{nextSr}} for ${{name}} sanctioned for ${{formatRupee(given)}}!`, 'success');
     }}
 
-    // Keyboard shortcuts (Ctrl+K omni search)
     function setupKeyboardShortcuts() {{
       document.addEventListener('keydown', function(e) {{
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {{
@@ -1359,7 +1344,6 @@ html_content = f"""<!DOCTYPE html>
         }}
       }});
 
-      // Omni-search input handler
       var omniInput = document.getElementById("omniSearchInput");
       var omniResults = document.getElementById("omniSearchResults");
 
@@ -1390,7 +1374,6 @@ html_content = f"""<!DOCTYPE html>
       }});
     }}
 
-    // Export to Excel
     function exportLoansToExcel() {{
       var exportData = window.APP_DATA.loans.map(l => ({{
         "Loan SR": l.sr,
@@ -1415,7 +1398,6 @@ html_content = f"""<!DOCTYPE html>
       XLSX.writeFile(wb, `Dilip_Finance_Master_Loans_${{dayjs().format('YYYYMMDD')}}.xlsx`);
     }}
 
-    // Export to PDF
     function exportLoansToPDF() {{
       const {{ jsPDF }} = window.jspdf;
       const doc = new jsPDF('landscape');
@@ -1438,13 +1420,11 @@ html_content = f"""<!DOCTYPE html>
       doc.save("Dilip_Finance_Portfolio_Report.pdf");
     }}
 
-    // Theme toggle
     function toggleTheme() {{
       var isDark = document.documentElement.classList.toggle('dark');
       document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
     }}
 
-    // Cloud connection test
     function testCloudConnection() {{
       var url = document.getElementById("scriptUrlInput").value.trim();
       if (!url) {{

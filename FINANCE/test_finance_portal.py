@@ -1,13 +1,14 @@
 import asyncio
 import os
+
 from playwright.async_api import async_playwright
+
 
 async def run_audit():
     html_path = r"C:\Users\JMD\Documents\google savings\FINANCE\Index.html"
     file_url = f"file:///{html_path.replace(os.sep, '/')}"
 
     errors = []
-    warnings = []
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
