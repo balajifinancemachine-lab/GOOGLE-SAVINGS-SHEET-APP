@@ -1,155 +1,261 @@
-# DILIP FINANCE & MICROFINANCE ENTERPRISE SYSTEM DOCUMENTATION
+# DILIP FINANCE PRO — ENTERPRISE SYSTEM DOCUMENTATION
 
-> **Master Architecture, Schema Blueprint & Cloud Engine Specification**  
-> **Version**: `2.5.0` | **System ID**: `DILIP-FINANCE-LOAN-APP` | **Default Security PIN**: `2020`
-
----
-
-## 1. System & Domain Overview
-
-The **Dilip Finance Enterprise Platform** is a dedicated microfinance loan and daily installment collection management system designed for high-frequency field lending operations.
-
-### Key Portfolio Metrics (Historical 2023–2030 Baseline)
-
-| Parameter | Metric Value | Description |
-| :--- | :--- | :--- |
-| **Total Loan Count** | 1,032 Records | Complete master borrower portfolio |
-| **Active Live Loans** | 525 Loans | Currently running loans with pending balance |
-| **Fully Settled Loans** | 507 Loans | Historical zero-balance loans |
-| **Total Capital Disbursed** | ₹6,76,12,280.00 | Cumulative principal sanctioned |
-| **Total Repayment Obligation** | ₹8,09,49,815.28 | Principal + accrued microfinance interest |
-| **Total Collections Recovered** | ₹6,07,55,851.50 | Total recovery across all daily ledgers |
-| **Total Outstanding Balance** | ₹2,01,93,963.78 | Current active recovery pipeline |
-| **Verified KYC Contacts** | 951 Borrowers | Phone directory with multiple mobile lines |
+> **Master Architecture, Data Pipeline, Schema Blueprint & Cloud Deployment Guide**  
+> **Version**: `3.0.0` | **System ID**: `DILIP-FINANCE-LOAN-APP` | **Default Master PIN**: `2020`
 
 ---
 
-## 2. Directory & Component Architecture
+## 1. End-to-End Architecture & Data Pipeline
 
-Inside the `FINANCE` folder (`c:\Users\JMD\Documents\google savings\FINANCE`), the system consists of:
+**Dilip Finance Pro** is a zero-API-key microfinance ERP & daily collection workbook built on **Google Sheets + Google Apps Script (`Code.gs` + `Index.html`)**, with a full local Node.js Apps Script simulator (`_dev/local_gas_server.js`) and Python ETL pipeline.
 
-```text
-FINANCE/
-├── DILIP_CONSOLIDATED_MASTER_FINANCE.xlsx # Consolidated Master Google Sheets workbook (302 KB)
-├── Code.gs                                # Google Apps Script cloud engine & REST API (16 KB)
-├── Index.html                             # Modern single-page enterprise web portal (359 KB)
-├── generate_finance_portal.py             # Compiler embedding pre-loaded datasets into Index.html
-├── generate_consolidated_sheet.py         # Workbook generator with standard formulas & sheets
-├── test_finance_portal.py                 # Automated headless Playwright regression suite
-├── verified_finance_dashboard.png         # Verified screenshot proof of portal UI
-└── FINANCE_ENTERPRISE_SYSTEM_DOCUMENTATION.md # This technical blueprint
+```mermaid
+flowchart TD
+    SRC["Legacy Excel Workbooks (_dev/source_sheets/*.xlsx)"] --> ETL["_dev/consolidate_data.py"]
+    SQL["Legacy SQLite DB (_dev/money/data/database.db)"] --> ETL
+    ETL --> JSON["_dev/consolidated_loans.json"]
+    ETL --> SQL
+    SQL --> XLSXGEN["_dev/generate_consolidated_sheet.py"]
+    XLSXGEN --> PROD_XLSX["DILIP_FINANCE_FINAL_GOOGLE_SHEET.xlsx (30 Tabs)"]
+    XLSXGEN --> CLEAN_XLSX["DILIP_FINANCE_CLEAN_TEMPLATE.xlsx (0-Loan Starter)"]
+    JSON --> LOCAL_SRV["_dev/local_gas_server.js (Local GAS Simulator)"]
+    CODE_GS["Code.gs (GAS Cloud Engine v3.0.0)"] --> LOCAL_SRV
+    PORTAL_GEN["_dev/generate_finance_portal.py"] --> INDEX_HTML["Index.html (Single-Page Enterprise UI)"]
+    INDEX_HTML --> LOCAL_SRV
+    PROD_XLSX --> GDRIVE["Google Drive / Google Sheets"]
+    CODE_GS --> GAS["Google Apps Script Web App"]
+    INDEX_HTML --> GAS
+    GDRIVE <--> GAS
 ```
 
 ---
 
-## 3. Spreadsheet Tab Schemas & Mathematical Formulas
+## 2. Core Entity-Relationship Model
 
-The consolidated workbook `DILIP_CONSOLIDATED_MASTER_FINANCE.xlsx` establishes 5 standardized sheets:
+```mermaid
+erDiagram
+    DOC ||--o{ MAIN : "client_id / name"
+    MAIN ||--o{ COLLECTIONS : "loan_id"
+    MAIN ||--o{ MARKERS : "loan_id"
+    MAIN ||--o{ CELL_NOTES : "loan_id"
+    MAIN ||--o{ LOAN_TENURE_LOGS : "loan_id"
+    DOC ||--o{ CLIENT_LOCATIONS : "client_id"
+    DOC ||--o{ CLIENT_DOCUMENTS : "client_id"
+    DOC ||--o{ CALL_LOGS : "client_id"
+    INVESTORS ||--o{ INVESTOR_PAYOUTS : "investor_id"
+    VC_GROUPS ||--o{ VC_ENTRIES : "vc_group_id"
 
-### A. `MAIN` (Master Loan Registry)
+    MAIN {
+        int ID PK
+        string SR
+        string LOAN_CODE
+        int CLIENT_ID FK
+        string BORROWER_NAME
+        number GIVEN
+        number RATE
+        number MONTHS
+        date OPEN_DATE
+        number TOTAL
+        number BALANCE
+        string STATUS
+    }
+    COLLECTIONS {
+        int ID PK
+        int LOAN_ID FK
+        date DATE
+        number AMOUNT
+        string ENTRY_TYPE
+        string PAYMENT_METHOD
+    }
+    DOC {
+        int ID PK
+        string SR
+        string CLIENT_NAME
+        string PHONE_1
+        string PHONE_2
+        string SHOP_AREA
+        date DOB
+    }
+    EXPENSE {
+        int ID PK
+        date DATE
+        string CATEGORY
+        string DESCRIPTION
+        number AMOUNT
+        string DERIVED_TARGET
+    }
+    INVESTMENTS {
+        int ID PK
+        string TITLE
+        string CATEGORY
+        number PRINCIPAL
+        number EXPECTED_RATE
+        number CURRENT_VALUE
+    }
+    INVESTORS {
+        int ID PK
+        string NAME
+        number PRINCIPAL
+        number RATE_PCT
+        number INTEREST_AMOUNT
+        string STATUS
+    }
+    VC_GROUPS {
+        int ID PK
+        string CODE
+        string TITLE
+        string STATUS
+        number MONTHLY_COMMITMENT
+        int TOTAL_SLOTS
+    }
+    VC_ENTRIES {
+        int ID PK
+        int VC_GROUP_ID FK
+        int SLOT_NO
+        date VC_DATE
+        date PAID_ON
+        number AMOUNT
+        number PARTNER_SHARE
+        string ENTRY_TYPE
+    }
+    SETTINGS {
+        string KEY PK
+        string VALUE
+        string TEAM_ID
+        datetime UPDATED_AT
+    }
+```
 
-Contains 20 standardized columns for every sanctioned loan:
+---
 
-| Column | Field Name | Type | Description / Formula |
+## 3. Expense Auto-Derivation Pipeline
+
+Every entry added to `EXPENSE` (both historical imports and live `add_expense` / `derive_all_expenses` RPCs) is classified by `classifyExpenseEntry(description)`:
+
+```mermaid
+flowchart LR
+    EXP["EXPENSE Description"] -->|"Matches VC / VC12 / VC20"| VC["VC_INSTALLMENT"]
+    EXP -->|"Matches FD / SHARE / PATPEDHI / DEPOSIT / SIP / GOLD"| FD["FD_INVESTMENT"]
+    EXP -->|"Matches INT / INTEREST (e.g. INT JMD, INT DG)"| INT["INVESTOR_INTEREST"]
+    EXP -->|"Matches LOAN (e.g. LOAN JMD)"| LN["LOAN_TAKEN"]
+    EXP -->|"All other descriptions (Petrol, Salary, Office)"| OP["OPERATING_EXPENSE"]
+```
+
+---
+
+## 4. All 30 Google Sheets Tabs & Schemas (`Code.gs` `CONFIG.SCHEMAS`)
+
+| # | Sheet Tab | Purpose | Key Columns |
 | :--- | :--- | :--- | :--- |
-| **A** | `SR` | Integer | Serial loan identifier (1, 2, 3...) |
-| **B** | `NAME` | Text | Borrower business or legal name |
-| **C** | `PHONE 1` | Text | Primary 10-digit mobile number |
-| **D** | `PHONE 2` | Text | Secondary alternate mobile |
-| **E** | `LINE (A/B)` | Category | Route line (`A`, `B`, `C`) |
-| **F** | `TYPE (D/M)` | Type | Collection frequency: Daily (`D`) or Monthly (`M`) |
-| **G** | `CAT (N/R)` | Category | New loan (`N`) or Renewal (`R`) |
-| **H** | `AGENT` | Text | Field collection agent (`DILIP`, `SACHIN`, `SURAJ`, `AKHILESH`) |
-| **I** | `GIVEN` | Currency | Principal disbursement amount (₹) |
-| **J** | `RATE %` | Percent | Interest rate per month (default `10%`) |
-| **K** | `MONTHS` | Number | Tenure in months (typically `2` months = 60 days) |
-| **L** | `OPEN DATE` | Date | Disbursement date (`YYYY-MM-DD`) |
-| **M** | `TOTAL` | Formula | `=IFERROR(IF(I2<=0,"",ROUND(I2*(1+(J2/100)*K2),0)),"")` |
-| **N** | `PRIOR RECEIVED` | Currency | Collections recorded in past periods |
-| **O** | `DAILY RECEIVED` | Formula | `=DAILY!D4` (Live sum from `DAILY` collection grid) |
-| **P** | `TOTAL RECEIVED` | Formula | `=N2+O2` (Prior Received + Current Daily Received) |
-| **Q** | `BALANCE` | Formula | `=M2-P2` (Total Repayment minus Total Received) |
-| **R** | `CLOSE DATE` | Formula | `=IFERROR(IF(K2<=0,"",L2+ROUND(K2*30,0)),"")` |
-| **S** | `DAYS` | Formula | `=IF(L2="","",TODAY()-L2)` |
-| **T** | `STATUS` | Formula | `=IF(Q2<=0,"CLOSED","ACTIVE")` |
-
-### B. `DAILY` (Dynamic Daily Installment Collection Grid)
-
-Structured for daily field ledger entries:
-
-- **Row 1 (`E1:AIY1`)**: Daily collection total formula: `=SUM(E4:E1035)`.
-- **Row 2 (`E2:AIY2`)**: Daily collection count formula: `=COUNT(E4:E1035)`.
-- **Row 3 (`E3:AIY3`)**: Sequential calendar date headers (`YYYY-MM-DD`).
-- **Row 4 onwards**:
-  - `Col A`: `=MAIN!A2` (Borrower SR).
-  - `Col B`: `=MAIN!B2` (Borrower Name).
-  - `Col C`: `=MAIN!Q2` (Live Outstanding Balance).
-  - `Col D`: `=SUM(E4:AIY4)` (Period Total Collected).
-  - `Col E onwards`: Daily installment inputs (₹100, ₹200, ₹500, etc.).
-
-### C. `DOC` (Customer KYC & Directory)
-
-Borrower identity records with folder ID, business landmark, and up to 3 verified phone lines.
-
-### D. `EXPENSE` (Operations Ledger)
-
-Tracks date, category (`PETROL`, `OFFICE`, `TEA / REFRESHMENTS`, `MOBILE / INTERNET`, `SALARY ADVANCE`), description, amount (₹), and recording staff.
-
-### E. `SUMMARY` (Executive Portfolio Dashboard)
-
-Aggregates overall recovery yield, active vs closed loans, and total capital exposure.
+| 1 | `MAIN` | Master Loan Register | `SR`, `BORROWER NAME`, `PHONE 1`, `PHONE 2`, `LINE`, `TYPE`, `CAT`, `AGENT`, `GIVEN`, `RATE`, `MONTHS`, `OPEN DATE`, `TOTAL`, `PRIOR REC`, `DAILY REC`, `TOTAL REC`, `BALANCE`, `END DATE`, `REM DAYS`, `STATUS`, `ID`, `CLIENT_ID`, `LOAN_CODE`, `LOAN_TYPE`, `INTEREST_METHOD`, `TENURE_DAYS`, `IS_SPECIAL`, `ACTUAL_CLOSE_DATE`, `SETTLED_WITH_BALANCE`, `CLOSE_REASON`, `NOTES`, `TEAM_ID` |
+| 2 | `DAILY` | Daily Collection Matrix | Row 1–2 summary formulas, Row 3 date headers, Row 4+ borrower rows (`SR`, `NAME`, `BALANCE`, `TOTAL`, daily cells) |
+| 3 | `DOC` | Client KYC & Directory | `SR`, `CLIENT NAME`, `PHONE 1..4`, `GUARANTOR NAME`, `GUARANTOR PHONE`, `SHOP AREA`, `ADDRESS`, `CATEGORY`, `FILE NO`, `DOB`, `ANNIVERSARY`, `CREDIT SCORE`, `NOTES`, `PHOTO URL`, `ID`, `TEAM_ID` |
+| 4 | `EXPENSE` | Operating & Derived Expenses | `ID`, `DATE`, `CATEGORY`, `DESCRIPTION`, `AMOUNT`, `PAYMENT METHOD`, `RECORDED BY`, `TEAM_ID`, `CREATED AT` |
+| 5 | `OTHER_INCOME` | Misc Inflows & Fees | `ID`, `DATE`, `CATEGORY`, `RECEIVED_FROM`, `DESCRIPTION`, `AMOUNT`, `PAYMENT_METHOD`, `RECORDED_BY`, `TEAM_ID`, `CREATED_AT` |
+| 6 | `REPORT` | Daily Cash Flow Statement | `#`, `DATES`, `TOTAL COLLECTION`, `OTHER INCOME`, `LOANS (OUT)`, `EXPENSE`, `PREVIOUS BALANCE`, `FINAL TOTAL` |
+| 7 | `SUMMARY` | Live Portfolio KPI Formulas | `METRIC`, `FORMULA VALUE`, `NOTES`, `UPDATED` |
+| 8 | `INDEX` | 18-Month Executive Matrix | `KPI / METRIC`, `M-17` .. `M-1`, `CURRENT` |
+| 9 | `SINDEX` | 18-Month Per-Agent Matrix | `AGENT / KPI`, `M-17` .. `M-1`, `CURRENT` |
+| 10 | `NEW` | Monthly New/Renew Loans | `SR`, `LOAN ID`, `NAME`, `GIVEN`, `NET DISB`, `R%`, `M`, `OPEN`, `TOTAL`, `RECEIVED`, `BALANCE`, `CLOSE`, `DAYS` |
+| 11 | `CLOSE` | Monthly Settled Loans | `SR`, `LOAN ID`, `NAME`, `GIVEN`, `R%`, `M`, `OPEN`, `TOTAL`, `RECEIVED`, `CLOSED ON`, `STATUS` |
+| 12 | `BIRTHDAYS` | Unified DOB & Maturity Reminders | `#`, `PERSON / ENTITY`, `TYPE`, `DOB / EVENT`, `AGE / MILESTONE`, `DAYS REMAINING`, `AREA / DETAILS` |
+| 13 | `COLLECTIONS` | Normalized Payment Receipts | `ID`, `LOAN_ID`, `LOAN_CODE`, `CLIENT_NAME`, `DATE`, `AMOUNT`, `ENTRY_TYPE`, `PAYMENT_METHOD`, `NOTES`, `COLLECTED_BY`, `TEAM_ID`, `CREATED_AT` |
+| 14 | `MARKERS` | Calendar `S` / `C` Markers | `ID`, `LOAN_ID`, `DATE`, `MARKER`, `TEAM_ID` |
+| 15 | `CELL_NOTES` | Cell-Level Ledger Comments | `ID`, `LOAN_ID`, `DATE`, `NOTE`, `UPDATED_BY`, `UPDATED_AT`, `TEAM_ID` |
+| 16 | `CASH_DRAWERS` | Physical Cash Reconciliation | `ID`, `DATE`, `OPENING_CASH`, `TOTAL_COLLECTIONS`, `OTHER_INCOME`, `TOTAL_DISBURSED`, `TOTAL_EXPENSES`, `EXPECTED_CASH`, `ACTUAL_COUNTED`, `DISCREPANCY`, `DENOMINATION_JSON`, `NOTES`, `VERIFIED_BY`, `TEAM_ID`, `UPDATED_AT` |
+| 17 | `INVESTORS` | Borrowed Capital / Partners | `ID`, `NAME`, `PHONE`, `DOB`, `PRINCIPAL`, `RATE_PCT`, `INTEREST_AMOUNT`, `START_DATE`, `END_DATE`, `TENURE_MONTHS`, `STATUS`, `NOTES`, `TEAM_ID`, `CREATED_AT` |
+| 18 | `INVESTOR_PAYOUTS` | Interest & Principal Payouts | `ID`, `INVESTOR_ID`, `INVESTOR_NAME`, `PAYOUT_DATE`, `PAYOUT_TYPE`, `AMOUNT`, `NOTES`, `RECORDED_BY`, `TEAM_ID`, `CREATED_AT` |
+| 19 | `INVESTMENTS` | FD, Share Market, Patpedhi & Assets | `ID`, `TITLE`, `CATEGORY`, `ASSET_TYPE`, `PRINCIPAL`, `EXPECTED_RATE`, `CURRENT_VALUE`, `START_DATE`, `MATURITY_DATE`, `DOB`, `STATUS`, `NOTES`, `TEAM_ID`, `CREATED_AT` |
+| 20 | `VC_GROUPS` | Chit-Fund / VC Group Master | `ID`, `CODE`, `TITLE`, `STATUS`, `MONTHLY_COMMITMENT`, `TOTAL_SLOTS`, `NOTES`, `TEAM_ID`, `CREATED_AT` |
+| 21 | `VC_ENTRIES` | VC Installments & Pot Bids | `ID`, `VC_GROUP_ID`, `SLOT_NO`, `VC_DATE`, `PAID_ON`, `AMOUNT`, `PARTNER_SHARE`, `ENTRY_TYPE`, `STATUS`, `NOTES`, `TEAM_ID`, `CREATED_AT` |
+| 22 | `CLIENT_LOCATIONS` | Borrower GPS Pins | `ID`, `CLIENT_ID`, `LABEL`, `ADDRESS_NOTES`, `LAT`, `LNG`, `MAPS_URL`, `TEAM_ID`, `CREATED_AT` |
+| 23 | `CLIENT_DOCUMENTS` | KYC Document Vault | `ID`, `CLIENT_ID`, `DOC_TYPE`, `FILE_NAME`, `MIME_TYPE`, `FILE_URL`, `TEAM_ID`, `UPLOADED_AT` |
+| 24 | `CALL_LOGS` | Borrower Follow-Up Logs | `ID`, `CLIENT_ID`, `LOAN_ID`, `CALL_TYPE`, `PHONE`, `NOTE`, `LOGGED_BY`, `TEAM_ID`, `CREATED_AT` |
+| 25 | `LOAN_TENURE_LOGS` | Tenure Extension Audit | `ID`, `LOAN_ID`, `OLD_TENURE`, `NEW_TENURE`, `OLD_REPAYABLE`, `NEW_REPAYABLE`, `REASON`, `CHANGED_BY`, `TEAM_ID`, `CHANGED_AT` |
+| 26 | `AGENTS` | Field Agent Roster | `ID`, `NAME`, `PHONE`, `ROUTE_LINE`, `ROLE_TITLE`, `COMMISSION_PCT`, `MONTHLY_TARGET`, `STATUS`, `USERNAME`, `TEAM_ID` |
+| 27 | `USERS` | RBAC Operator Credentials | `ID`, `USERNAME`, `PASSCODE_HASH`, `PASSCODE_SALT`, `FULL_NAME`, `ROLE`, `IS_ACTIVE`, `MUST_CHANGE_PASSWORD`, `LINKED_AGENT`, `CREATED_AT` |
+| 28 | `TEAMS` | Multi-Workspace Ledger Isolation | `ID`, `NAME`, `CODE`, `CREATED_AT` |
+| 29 | `SETTINGS` | Branding, Formulas & UI Prefs | `KEY`, `VALUE`, `TEAM_ID`, `UPDATED_AT` |
+| 30 | `AUDIT_LOG` | Immutable Security & Action Trail | `ID`, `TIMESTAMP`, `ACTOR`, `ROLE`, `ACTION`, `TARGET_TYPE`, `TARGET_ID`, `DETAILS`, `SOURCE`, `TEAM_ID` |
 
 ---
 
-## 4. Google Apps Script Cloud Engine (`Code.gs`)
+## 5. Financial Formulas & Custom Formula Variables
 
-### Deployment Instructions
+All key calculations are safely evaluated via `evalCustomFormula()` in `Code.gs` and `evalSafeFormula()` in `Index.html` (no `eval()`, recursive-descent parser supporting `ROUND`, `MAX`, `MIN`, `ABS`, `FLOOR`, `CEIL`, `SQRT`, `POWER`, `IF`):
 
-1. Open your master Google Sheet in Google Drive.
-2. Navigate to **Extensions** > **Apps Script**.
-3. Replace existing script with contents of `FINANCE/Code.gs`.
-4. Click **Deploy** > **New deployment**.
-5. Select type: **Web app**.
-6. Set:
-   - **Description**: `Dilip Finance Enterprise Engine v2.5`
-   - **Execute as**: `Me`
-   - **Who has access**: `Anyone`
-7. Click **Deploy**, authorize permissions, and copy the Web App URL (`https://script.google.com/macros/s/.../exec`).
-
-### API Endpoints Reference
-
-| Endpoint | Method | Parameters | Action |
-| :--- | :--- | :--- | :--- |
-| `?api=getLoans` | `GET` | `status`, `agent`, `line` | Returns full loan array with live balances |
-| `?api=getDailyGrid` | `GET` | `month` | Returns dynamic date headers & collection cells |
-| `?api=getKyc` | `GET` | `q` | Returns borrower contact directory |
-| `?api=getExpenses` | `GET` | None | Returns operational expense history |
-| `?api=getSummary` | `GET` | None | Returns high-level portfolio KPIs |
-| `?api=search` | `GET` | `q` | Real-time fuzzy query over loans |
-| `/` | `POST` | `action=recordDailyCollection` | Atomic recording of daily installment with `LockService` |
-| `/` | `POST` | `action=createLoan` | Sanctions new loan, linking `MAIN`, `DAILY`, and `DOC` |
-| `/` | `POST` | `action=closeLoan` | Marks loan closed and sets status |
-| `/` | `POST` | `action=addExpense` | Logs cash operational expense |
+| Formula Key | Default Expression | Variables Available |
+| :--- | :--- | :--- |
+| `loan_interest` | `P * (R / 100) * (D / 30)` | `P` / `PRINCIPAL`, `R` / `RATE`, `M` / `MONTHS`, `D` / `DAYS` |
+| `loan_total` | `P + INTEREST` | `P` / `PRINCIPAL`, `INTEREST`, `R`, `M`, `D` |
+| `daily_installment` | `TOTAL / D` | `TOTAL`, `P`, `D` / `DAYS` |
+| `monthly_installment` | `TOTAL / M` | `TOTAL`, `P`, `M` / `MONTHS` |
+| `closing_cash` | `PREV_BALANCE + COLLECTION + OTHER_INCOME - LOANS_OUT - EXPENSE` | `PREV_BALANCE`, `COLLECTION`, `OTHER_INCOME`, `LOANS_OUT`, `EXPENSE` |
+| `net_profit` | `INTEREST + OTHER_INCOME - EXPENSE` | `INTEREST`, `OTHER_INCOME`, `EXPENSE` |
+| `rate_normalized_net` | `AMOUNT * (R / DIVISOR)` | `AMOUNT`, `R` / `RATE`, `DIVISOR` (default `10`) |
+| `bad_loan_red_days` | `90` | Overdue days threshold for `Bad Loan (Red)` |
+| `bad_loan_blue_days` | `60` | Overdue days threshold for `Bad Loan (Blue)` |
 
 ---
 
-## 5. Web App Features & Operator Capabilities (`Index.html`)
+## 6. All 17 UI Tabs & Workflows (`Index.html`)
 
-- **Standalone Offline + Cloud Sync**: Operates seamlessly out-of-the-box with pre-loaded 1,032 loans; syncs with Google Apps Script cloud URL when configured.
-- **Omni-Search (Fuse.js)**: Global `Ctrl+K` shortcut searching across names, phones, loan IDs, and agents in <50ms.
-- **Borrower Passbook & Statement**: Modal statement with live calculation of principal, rate, tenure, and collections.
-- **WhatsApp Payment Receipts**: One-click generation of formatted WhatsApp payment acknowledgments.
-- **Export to Excel & PDF**: Full client-side reporting using SheetJS and jsPDF-AutoTable.
-- **Zero Horizontal Scroll**: Enforces strict `table-layout: fixed !important; overflow-x: hidden !important;` fintech standard.
-- **Dark & Light Mode**: Curated high-contrast aesthetic with smooth micro-interactions.
+| Tab ID | Label | Primary Workflow |
+| :--- | :--- | :--- |
+| `DASHBOARD` | Overview | Portfolio KPIs, overdue recovery queue, quick actions |
+| `DAILY` | Daily | 3-row sticky-header daily collection matrix with inline cell editing & `S`/`C` markers |
+| `MAIN` | Main | Master loan register with search, status/agent filters, Loan Hub & Passbook |
+| `DAILY_CASH` | Daily Cash | Team Daily Cash Flow statement, opening cash, and day-by-day inflows/outflows |
+| `REPORT` | Report | Historical Portfolio Audit (cutoff collections, Pure Principal, Accrued Profit, Bad Loans) |
+| `INDEX` | Index | 18-month executive KPI matrix & monthly targets |
+| `NEW` | New | Loans opened in the active month with net disbursement |
+| `CLOSE` | Close | Closed / settled loans in the active month |
+| `EXPENSE` | Expense | Operating & auto-derived expenses (`VC`, `FD`, `Interest`, `Loan`) |
+| `OTHER_INCOME` | Other Income | Miscellaneous fees & non-loan inflows |
+| `DOC` | Doc (KYC) | Borrower directory, multi-phone management, DOB/anniversary, GPS & documents |
+| `INVESTORS` | Investors | Borrowed capital partners & interest/principal payout ledger |
+| `INVESTMENTS` | Investments | FD, Share Market, Patpedhi, Deposit & Asset tracker with estimated maturity |
+| `VC` | VC | Chit-fund / VC group tracker & installment/pot bid ledger (`#dlgVcLedger`) |
+| `BIRTHDAYS` | Reminders | Unified client/investor/maturity reminders with WhatsApp wishes |
+| `SINDEX` | SIndex | Per-agent 18-month performance matrix |
+| `SETTINGS` | Settings | Company Name, UI/UX theme/font/density, Custom Formulas, & Fresh Start Zero-Data Reset |
 
 ---
 
-## 6. Automated Verification Evidence
+## 7. Excel-Like Keyboard Shortcuts
 
-The system was audited via Playwright (`test_finance_portal.py`) with 100% success:
+| Shortcut | Action |
+| :--- | :--- |
+| `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` | Navigate table cells with active-cell focus ring |
+| `Tab` / `Shift+Tab` | Move to next / previous cell |
+| `Enter` / `F2` | Open / edit active row or cell |
+| `Escape` | Close active modal or clear cell focus |
+| `Home` / `End` | Jump to first / last cell in current row |
+| `Ctrl+Home` / `Ctrl+End` | Jump to first / last row in active table |
+| `PageUp` / `PageDown` | Scroll table by 10 rows |
+| `Ctrl+K` / `Ctrl+F` | Focus global Omni-Search (`#omniSearchInput`) |
+| `Ctrl+C` | Copy active cell value to clipboard |
 
-- `Page Title`: `Dilip Finance | Microfinance & Daily Collection Enterprise Portal`
-- `Total Errors Captured`: `0`
-- `KPIs Verified`: Disbursed = ₹6,76,12,280, Recovered = ₹6,07,55,851.5, Balance = ₹2,01,93,963.78
-- `Table Filtering & Search`: Tested and validated with 0 regressions.
+---
+
+## 8. Google Drive & Google Apps Script Deployment
+
+1. Upload `DILIP_FINANCE_FINAL_GOOGLE_SHEET.xlsx` (or `DILIP_FINANCE_CLEAN_TEMPLATE.xlsx` for a clean 0-loan start) to Google Drive and save it as a **Google Sheet** (**File > Save as Google Sheets**).
+2. Open **Extensions > Apps Script** from that Google Sheet.
+3. Replace the default `Code.gs` contents with `FINANCE/Code.gs`.
+4. Add an HTML file named `Index` (`Index.html`) and paste the contents of `FINANCE/Index.html`.
+5. Click **Deploy > New deployment** -> **Web app** -> Execute as **Me** -> Who has access: **Anyone** (or your workspace).
+6. Authorize Google Sheets / Drive permissions and open the deployed Web App URL.
+
+---
+
+## 9. Local Development & Testing (`_dev/`)
+
+All development, ETL, simulator, and test scripts live under `FINANCE/_dev/` so the `FINANCE/` root stays clean for Google Drive / Apps Script upload:
+
+- **Run Local Simulator (populated)**: `python -B _dev/run_local_appscript.py`
+- **Run Local Simulator (0-loan clean mode)**: `python -B _dev/run_local_appscript.py --clean`
+- **Consolidate Excel & SQLite Data**: `python -B _dev/consolidate_data.py`
+- **Regenerate Google Sheet Workbooks**: `python -B _dev/generate_consolidated_sheet.py` (and `--clean`)
+- **Regenerate Portal HTML**: `python -B _dev/generate_finance_portal.py`
+- **Run Automated Tests**: `python -B _dev/test_finance_portal.py` and `python -B _dev/test_gas_e2e.py`

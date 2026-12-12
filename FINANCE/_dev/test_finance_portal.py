@@ -1,17 +1,19 @@
 import asyncio
 import os
+import tempfile
 
 from playwright.async_api import async_playwright
 
 
 async def run_audit():
-    html_path = r"C:\Users\JMD\Documents\google savings\FINANCE\Index.html"
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    html_path = os.path.join(os.path.dirname(base_dir), "Index.html")
     file_url = f"file:///{html_path.replace(os.sep, '/')}"
 
     errors = []
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        browser = await p.chromium.launch(channel="chrome", headless=True)
         context = await browser.new_context(viewport={"width": 1440, "height": 900})
         page = await context.new_page()
 
@@ -33,17 +35,17 @@ async def run_audit():
         print(f"KPIs Loaded: Disbursed={kpi_disbursed}, Recovered={kpi_recovered}, Balance={kpi_balance}")
         assert "₹" in kpi_disbursed, "Currency symbol missing"
 
-        # 3. Check Chart Rendering
-        canvas_agent = await page.wait_for_selector("#agentChart")
-        assert canvas_agent is not None, "Agent chart not rendered"
+        # 3. Check Chart-Free Agent Summary Rendering
+        agent_rows = await page.wait_for_selector("#dashAgentSummaryBody tr")
+        assert agent_rows is not None, "Agent summary table not rendered"
 
-        # Take Dashboard Screenshot
-        dash_shot = r"C:\Users\JMD\Documents\google savings\FINANCE\verified_finance_dashboard.png"
+        # Take Dashboard Screenshot (saved in temp dir to keep FINANCE root clean)
+        dash_shot = os.path.join(tempfile.gettempdir(), "verified_finance_dashboard.png")
         await page.screenshot(path=dash_shot, full_page=False)
         print(f"Dashboard screenshot saved: {dash_shot}")
 
         # 4. Switch to Master Loans Tab
-        await page.click("#tabBtn-loans")
+        await page.click("#navTab-MAIN")
         await page.wait_for_selector("#loansTableBody tr")
         row_count = await page.eval_on_selector_all("#loansTableBody tr", "rows => rows.length")
         print(f"Loans table page 1 rows: {row_count}")
@@ -60,30 +62,29 @@ async def run_audit():
         await page.fill("#loanFilterQuery", "")
         await page.wait_for_timeout(300)
 
-        # 6. Test Passbook Modal
-        passbook_btn = await page.wait_for_selector("#loansTableBody tr button")
-        await passbook_btn.click()
-        await page.wait_for_selector("#passbookModal:not(.hidden)")
-        pb_name = await page.inner_text("#pbBorrowerName")
-        print(f"Passbook opened for: {pb_name}")
-        assert len(pb_name) > 0, "Passbook borrower name empty"
+        # 6. Test Loan Account Hub Modal (dblclick row)
+        await page.eval_on_selector("#loansTableBody tr", "r => r.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))")
+        await page.wait_for_selector("#dlgEditLoan.open")
+        pb_name = await page.inner_text("#editLoanTitle")
+        print(f"Loan Account Hub opened for: {pb_name}")
+        assert len(pb_name.strip()) > 0, "Loan Account Hub title empty"
 
-        # Close passbook
-        await page.click("button[onclick='closePassbookModal()']")
+        # Close modal
+        await page.evaluate("() => closeDialog('dlgEditLoan')")
 
         # 7. Switch to Daily Ledger Tab
-        await page.click("#tabBtn-daily")
-        await page.wait_for_selector("#dailyLedgerTable")
+        await page.click("#navTab-DAILY")
+        await page.wait_for_selector("#dailyGridBody tr")
         daily_rows = await page.eval_on_selector_all("#dailyGridBody tr", "rows => rows.length")
         print(f"Daily collection ledger rows: {daily_rows}")
         assert daily_rows > 0, "Daily collection grid empty"
 
         # 8. Switch to KYC Directory Tab
-        await page.click("#tabBtn-kyc")
-        await page.wait_for_selector("#kycCardsContainer > div")
-        kyc_cards = await page.eval_on_selector_all("#kycCardsContainer > div", "cards => cards.length")
-        print(f"KYC borrower cards rendered: {kyc_cards}")
-        assert kyc_cards > 0, "KYC directory empty"
+        await page.click("#navTab-DOC")
+        await page.wait_for_selector("#kycTableBody tr")
+        kyc_rows = await page.eval_on_selector_all("#kycTableBody tr", "rows => rows.length")
+        print(f"KYC borrower rows rendered: {kyc_rows}")
+        assert kyc_rows > 0, "KYC directory empty"
 
         # Final check on errors
         print(f"Total Errors Captured: {len(errors)}")
