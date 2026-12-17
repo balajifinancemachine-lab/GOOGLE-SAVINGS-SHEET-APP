@@ -22,3 +22,4 @@ Thumbs.db
 # Playwright artifacts & test caches
 .playwright/
 test-results/
+.serena/
